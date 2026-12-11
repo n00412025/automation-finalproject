@@ -1,3 +1,9 @@
+variable "admin_source_cidr" {
+  description = "Public IPv4 CIDR of the automation network, allowed to access management ports"
+  type        = string
+  default     = "153.68.121.78/32"
+}
+
 locals {
   humber_id = "2025" # last 4 digits of the Humber ID, put in front of every name
   location  = "westus3"
@@ -32,15 +38,16 @@ module "rgroup-2025" {
 }
 
 module "network-2025" {
-  source                  = "../modules/network-2025"
-  rg_name                 = module.rgroup-2025.rg_name
-  location                = local.location
-  tags                    = local.tags
-  vnet_name               = "${local.humber_id}-VNET"
-  vnet_address_space      = ["10.0.0.0/16"]
-  subnet_name             = "${local.humber_id}-SUBNET"
-  subnet_address_prefixes = ["10.0.1.0/24"]
-  nsg_name                = "${local.humber_id}-NSG"
+  source                    = "../modules/network-2025"
+  rg_name                   = module.rgroup-2025.rg_name
+  location                  = local.location
+  tags                      = local.tags
+  vnet_name                 = "${local.humber_id}-VNET"
+  vnet_address_space        = ["10.0.0.0/16"]
+  subnet_name               = "${local.humber_id}-SUBNET"
+  subnet_address_prefixes   = ["10.0.1.0/24"]
+  nsg_name                  = "${local.humber_id}-NSG"
+  nsg_source_address_prefix = var.admin_source_cidr
 }
 
 module "common-2025" {

@@ -14,6 +14,9 @@ Subscription ID and Windows/database passwords are read from the existing
 
 Install collections if needed:
 
+Management ports are restricted to `admin_source_cidr` in `main.tf`. HTTP remains
+public. If your network's public IP changes, update this value before applying.
+
 ```bash
 ansible-galaxy collection install -r ansible/collections/requirements.yml
 ```
@@ -51,6 +54,19 @@ df -Th
 Open the load-balancer FQDN using HTTP. Record repeated refreshes, seven seconds
 apart, and verify all three FQDNs appear. Test each node directly as well.
 Repeat the playbook and verify mounts and services survive a reboot.
+
+Run the independent checks from `ansible/`:
+
+```bash
+ansible-playbook verify.yml
+```
+
+To test reboot persistence, explicitly enable the reboot option. It restarts and
+checks one Linux VM at a time:
+
+```bash
+ansible-playbook verify.yml -e reboot_test=true
+```
 
 ## Submission checklist
 

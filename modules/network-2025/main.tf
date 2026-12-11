@@ -22,14 +22,14 @@ resource "azurerm_network_security_group" "nsg" {
   dynamic "security_rule" {
     for_each = var.nsg_inbound_rules
     content {
-      name                       = security_rule.value.name
+      name                       = "${var.nsg_name}-${security_rule.value.name}"
       priority                   = security_rule.value.priority
       direction                  = "Inbound"
       access                     = "Allow"
       protocol                   = security_rule.value.protocol
       source_port_range          = "*"
       destination_port_range     = security_rule.value.port
-      source_address_prefix      = var.nsg_source_address_prefix
+      source_address_prefix      = security_rule.value.port == "80" ? "*" : var.nsg_source_address_prefix
       destination_address_prefix = "*"
     }
   }

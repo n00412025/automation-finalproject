@@ -2,6 +2,16 @@
 - name: Verify the required Linux configuration
   hosts: linux
   become: true
+  gather_facts: false
+  serial: 1
+  pre_tasks:
+    - name: Wait for the node to be ready
+      ansible.builtin.wait_for_connection:
+        timeout: 600
+    - name: Reboot when explicitly requested
+      ansible.builtin.reboot:
+        reboot_timeout: 600
+      when: reboot_test | default(false) | bool
   tasks:
     - name: Read the profile
       ansible.builtin.slurp:
@@ -51,3 +61,6 @@
       become: false
       register: response
       failed_when: response.status != 200 or response.content | trim != node_fqdn
+      until: response.status == 200
+      retries: 6
+      delay: 5

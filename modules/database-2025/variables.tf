@@ -25,7 +25,7 @@ variable "postgres_version" {
 }
 
 variable "sku_name" {
-  description = "Compute size (this subscription blocks the Burstable sizes, so General Purpose D2ds_v5 is the cheapest allowed)"
+  description = "Known working database SKU; verify subscription eligibility and pricing before selecting a cheaper size"
   type        = string
   default     = "GP_Standard_D2ds_v5"
 }
