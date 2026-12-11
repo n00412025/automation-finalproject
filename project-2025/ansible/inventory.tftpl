@@ -1,0 +1,8 @@
+[linux]
+%{ for name, ip in hosts ~}
+${name} ansible_host=${ip} node_fqdn=${fqdns[name]}
+%{ endfor ~}
+
+[linux:vars]
+ansible_user=linuxadmin
+ansible_ssh_private_key_file=${private_key}

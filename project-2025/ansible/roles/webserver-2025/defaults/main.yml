@@ -1,0 +1,6 @@
+---
+web_package: httpd
+web_service: httpd
+web_root: /var/www/html
+web_mode: '0444'
+web_pages: "{{ playbook_dir }}/pages"

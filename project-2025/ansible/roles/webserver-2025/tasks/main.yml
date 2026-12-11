@@ -1,0 +1,56 @@
+---
+- name: Install Apache
+  ansible.builtin.package:
+    name: "{{ web_package }}"
+    state: present
+  notify: Start Apache
+
+- name: Create the local web page directory
+  ansible.builtin.file:
+    path: "{{ web_pages }}"
+    state: directory
+    mode: '0755'
+  delegate_to: localhost
+  become: false
+  run_once: true
+
+- name: Create each node's page on the automation VM
+  ansible.builtin.copy:
+    content: "{{ node_fqdn }}\n"
+    dest: "{{ web_pages }}/{{ inventory_hostname.split('-')[-1] }}.html"
+    mode: '0644'
+  delegate_to: localhost
+  become: false
+
+- name: Copy each node's index page
+  ansible.builtin.copy:
+    src: "{{ web_pages }}/{{ inventory_hostname.split('-')[-1] }}.html"
+    dest: "{{ web_root }}/index.html"
+    owner: root
+    group: root
+    mode: "{{ web_mode }}"
+  notify: Start Apache
+
+- name: Inspect available services
+  ansible.builtin.service_facts:
+
+- name: Allow HTTP through the guest firewall
+  ansible.posix.firewalld:
+    service: http
+    permanent: true
+    immediate: true
+    state: enabled
+  when: "'firewalld.service' in ansible_facts.services and ansible_facts.services['firewalld.service'].state == 'running'"
+
+- name: Enable Apache on reboot
+  ansible.builtin.service:
+    name: "{{ web_service }}"
+    enabled: true
+  notify: Start Apache
+
+- name: Ensure the start handler runs on repeated deployments
+  ansible.builtin.debug:
+    msg: Ensure Apache is running
+  changed_when: true
+  when: "ansible_facts.services.get(web_service + '.service', {}).get('state', '') != 'running'"
+  notify: Start Apache

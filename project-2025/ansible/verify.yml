@@ -1,0 +1,53 @@
+---
+- name: Verify the required Linux configuration
+  hosts: linux
+  become: true
+  tasks:
+    - name: Read the profile
+      ansible.builtin.slurp:
+        src: /etc/profile
+      register: profile
+    - name: Check the timeout
+      ansible.builtin.assert:
+        that: "'export TMOUT=1500' in (profile.content | b64decode)"
+    - name: Read user group membership
+      ansible.builtin.command: "id -nG {{ item }}"
+      loop: [user100, user200, user300]
+      register: memberships
+      changed_when: false
+    - name: Check both required groups
+      ansible.builtin.assert:
+        that:
+          - "'cloudadmins' in item.stdout.split()"
+          - "'wheel' in item.stdout.split()"
+      loop: "{{ memberships.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+    - name: Check mounted filesystems
+      ansible.builtin.command: "findmnt -n -o FSTYPE --mountpoint {{ item.path }}"
+      loop:
+        - { path: /xfs, type: xfs }
+        - { path: /ext4, type: ext4 }
+      register: mounts
+      changed_when: false
+      failed_when: mounts.stdout != item.type
+    - name: Inspect the web page permissions
+      ansible.builtin.stat:
+        path: /var/www/html/index.html
+      register: page
+    - name: Check read-only permissions
+      ansible.builtin.assert:
+        that: page.stat.mode == '0444'
+    - name: Check Apache starts on boot
+      ansible.builtin.command: systemctl is-enabled httpd
+      register: enabled
+      changed_when: false
+      failed_when: enabled.stdout != 'enabled'
+    - name: Check each node's public web page
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}"
+        return_content: true
+      delegate_to: localhost
+      become: false
+      register: response
+      failed_when: response.status != 200 or response.content | trim != node_fqdn

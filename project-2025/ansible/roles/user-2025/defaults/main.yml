@@ -1,0 +1,6 @@
+---
+project_users: [user100, user200, user300]
+project_groups: [cloudadmins, wheel]
+download_user: user100
+download_host: 2025-linux-vm1
+key_directory: "{{ playbook_dir }}/artifacts"

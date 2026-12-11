@@ -1,0 +1,51 @@
+---
+- name: Create the user groups
+  ansible.builtin.group:
+    name: "{{ item }}"
+  loop: "{{ project_groups }}"
+
+- name: Create users and passwordless SSH keys
+  ansible.builtin.user:
+    name: "{{ item }}"
+    groups: "{{ project_groups }}"
+    append: true
+    shell: /bin/bash
+    generate_ssh_key: true
+    ssh_key_type: ed25519
+    ssh_key_file: .ssh/id_ed25519
+    ssh_key_passphrase: ''
+  loop: "{{ project_users }}"
+  register: created_users
+
+- name: Authorize each user's generated key
+  ansible.posix.authorized_key:
+    user: "{{ item.name }}"
+    key: "{{ item.ssh_public_key }}"
+  loop: "{{ created_users.results }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create the private artifact directory
+  ansible.builtin.file:
+    path: "{{ key_directory }}"
+    state: directory
+    mode: '0700'
+  delegate_to: localhost
+  become: false
+  run_once: true
+
+- name: Download the demonstration key from VM1
+  ansible.builtin.fetch:
+    src: "/home/{{ download_user }}/.ssh/id_ed25519"
+    dest: "{{ key_directory }}/{{ download_user }}_id_ed25519"
+    flat: true
+  when: inventory_hostname == download_host
+  no_log: true
+
+- name: Protect the downloaded key
+  ansible.builtin.file:
+    path: "{{ key_directory }}/{{ download_user }}_id_ed25519"
+    mode: '0600'
+  delegate_to: localhost
+  become: false
+  when: inventory_hostname == download_host

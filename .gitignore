@@ -1,0 +1,27 @@
+# Terraform working folders and state (state lives in the remote backend)
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+
+# Variable files and overrides can hold secrets
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Keys and passwords never go in the repo
+*.pem
+*_rsa
+*_rsa.pub
+*.key
+**/ansible/inventory.ini
+**/ansible/artifacts/
+**/ansible/pages/
+**/ansible/ansible.cfg

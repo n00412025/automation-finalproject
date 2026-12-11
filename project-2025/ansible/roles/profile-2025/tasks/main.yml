@@ -1,0 +1,7 @@
+---
+- name: Add the project profile settings
+  ansible.builtin.blockinfile:
+    path: /etc/profile
+    block: |
+      #Test block added by Ansible......{{ profile_username }}
+      export TMOUT={{ profile_timeout }}

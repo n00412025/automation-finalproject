@@ -1,0 +1,58 @@
+---
+- name: Install filesystem tools
+  ansible.builtin.package:
+    name: [parted, xfsprogs, e2fsprogs]
+    state: present
+
+- name: Wait for the attached data disk
+  ansible.builtin.wait_for:
+    path: "{{ data_disk }}"
+    timeout: 120
+
+- name: Resolve the data disk device
+  ansible.builtin.command: "readlink -f {{ data_disk }}"
+  register: disk_device
+  changed_when: false
+
+- name: Verify the data disk is not the system disk
+  ansible.builtin.command: "lsblk -nr -o MOUNTPOINT {{ disk_device.stdout }}"
+  register: disk_mounts
+  changed_when: false
+
+- name: Refuse to partition a system disk
+  ansible.builtin.assert:
+    that:
+      - "'/' not in disk_mounts.stdout_lines"
+      - "'/boot' not in disk_mounts.stdout_lines"
+      - "'/boot/efi' not in disk_mounts.stdout_lines"
+
+- name: Create the data partitions
+  community.general.parted:
+    device: "{{ disk_device.stdout }}"
+    label: gpt
+    number: "{{ item.number }}"
+    part_start: "{{ item.start }}"
+    part_end: "{{ item.end }}"
+    state: present
+  loop: "{{ data_partitions }}"
+
+- name: Create the filesystems
+  community.general.filesystem:
+    dev: "{{ disk_device.stdout }}{{ item.number }}"
+    fstype: "{{ item.filesystem }}"
+  loop: "{{ data_partitions }}"
+
+- name: Read filesystem UUIDs
+  ansible.builtin.command: "blkid -s UUID -o value {{ disk_device.stdout }}{{ item.number }}"
+  loop: "{{ data_partitions }}"
+  register: disk_uuids
+  changed_when: false
+
+- name: Mount the filesystems persistently
+  ansible.posix.mount:
+    path: "{{ item.item.mount }}"
+    src: "UUID={{ item.stdout }}"
+    fstype: "{{ item.item.filesystem }}"
+    opts: defaults
+    state: mounted
+  loop: "{{ disk_uuids.results }}"

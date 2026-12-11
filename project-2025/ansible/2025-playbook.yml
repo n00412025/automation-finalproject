@@ -1,0 +1,16 @@
+---
+- name: Configure the Linux servers
+  hosts: linux
+  become: true
+  gather_facts: false
+  pre_tasks:
+    - name: Wait for SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 600
+    - name: Gather system facts
+      ansible.builtin.setup:
+  roles:
+    - profile-2025
+    - user-2025
+    - datadisk-2025
+    - webserver-2025

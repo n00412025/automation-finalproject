@@ -1,0 +1,5 @@
+---
+data_disk: /dev/disk/azure/scsi1/lun0
+data_partitions:
+  - { number: 1, start: 1MiB, end: 4GiB, filesystem: xfs, mount: /xfs }
+  - { number: 2, start: 4GiB, end: 9GiB, filesystem: ext4, mount: /ext4 }
